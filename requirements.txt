@@ -1,1 +1,2 @@
-# No third-party dependencies. Python standard library only.
+# CCXT: open-source unified exchange API; public market data only (no API key required)
+ccxt

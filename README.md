@@ -1,9 +1,10 @@
 # PAPER-TRADING-BOT
 
-BTC/USDT paper-trading simulator. It reads public Binance market data and records virtual trades only.
+BTC/USDT paper-trading simulator. It reads public Binance market data through the open-source CCXT library, with a direct Binance REST fallback, and records virtual trades only.
 
 ## Safety
-- No exchange API key is used.
+- No exchange API key is used; only public market-data endpoints are called.
+- Market data uses CCXT (https://github.com/ccxt/ccxt), with Binance REST fallback if CCXT fails.
 - No real orders are placed.
 - Starting virtual balance: 1,000 USDT.
 - This is an experimental simulator, not investment or tax advice.

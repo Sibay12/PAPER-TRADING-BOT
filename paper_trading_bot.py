@@ -2,6 +2,7 @@
 Run: python paper_trading_bot.py    Stop: Ctrl+C
 """
 import csv, json, os, time, urllib.request
+import ccxt
 from datetime import datetime, timezone
 
 SYMBOL = "BTCUSDT"
@@ -16,10 +17,30 @@ TDS = 0.01                 # 1% of sale value, credited against tax
 TAX = 0.312                # 30% + 4% cess on winning trades; losses not set off
 STATE, LOG = "paper_state.json", "paper_trades.csv"
 
+# CCXT provides a unified interface to public exchange market-data APIs.
+# Binance public market data is used here; no API key or trading permission is configured.
+exchange = ccxt.binance({"enableRateLimit": True})
+MARKET_SYMBOL = "BTC/USDT"
+
 def closes():
-    url = f"https://data-api.binance.vision/api/v3/klines?symbol={SYMBOL}&interval=1m&limit={SLOW + 2}"
-    with urllib.request.urlopen(url, timeout=10) as r:
-        return [float(k[4]) for k in json.load(r)]
+    """Return recent 1-minute closes; use Binance REST directly if CCXT fails."""
+    try:
+        candles = exchange.fetch_ohlcv(
+            MARKET_SYMBOL,
+            timeframe="1m",
+            limit=SLOW + 2
+        )
+        if len(candles) < SLOW + 1:
+            raise ValueError(f"Not enough candles returned by CCXT: {len(candles)}")
+        return [float(candle[4]) for candle in candles]
+    except Exception as e:
+        print("CCXT market-data request failed; trying Binance REST fallback:", e)
+        url = f"https://data-api.binance.vision/api/v3/klines?symbol={SYMBOL}&interval=1m&limit={SLOW + 2}"
+        with urllib.request.urlopen(url, timeout=10) as r:
+            candles = json.load(r)
+        if len(candles) < SLOW + 1:
+            raise ValueError(f"Not enough candles returned by Binance REST: {len(candles)}")
+        return [float(k[4]) for k in candles]
 
 def load():
     if os.path.exists(STATE):
